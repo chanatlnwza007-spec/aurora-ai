@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#07111f">
+<title>A.U.R.O.R.A. · Human Knowledge</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#07111f;color:#e6f4ff;font-family:system-ui,sans-serif}
+header{padding:20px 16px;text-align:center;border-bottom:1px solid #173b55}
+h1{margin:5px;color:#54d8ff;letter-spacing:4px}
+small,.muted{color:#91b2c8}
+main{max-width:760px;margin:auto;padding:16px}
+.panel{background:#0b1b2c;border:1px solid #173b55;border-radius:14px;padding:14px;margin:14px 0}
+.status{padding:10px;border:1px solid #17617d;border-radius:10px;color:#69e6c1;text-align:center}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+input,select{min-width:0;flex:1;padding:13px;border-radius:10px;border:1px solid #24516c;background:#102438;color:white;font-size:16px}
+button{padding:12px 15px;border:0;border-radius:10px;background:#087fa9;color:white;font-weight:700}
+button:disabled{opacity:.55}
+.item{padding:12px 0;border-bottom:1px solid #173b55}
+.item:last-child{border-bottom:0}
+a{color:#71dfff;overflow-wrap:anywhere}
+.meta{font-size:12px;color:#91b2c8;line-height:1.6;margin-top:6px}
+.tag{display:inline-block;background:#12334a;color:#a8e9ff;border-radius:20px;padding:3px 8px;font-size:11px;margin:3px 3px 0 0}
+.note{font-size:12px;color:#91b2c8;line-height:1.6}
+.error{color:#ffb4a8}
+</style>
+</head>
+<body>
+<header>
+  <small>PERSONAL INTELLIGENCE SYSTEM · V0.3</small>
+  <h1>A.U.R.O.R.A.</h1>
+  <small>HUMAN KNOWLEDGE ENGINE</small>
+</header>
+<main>
+  <div class="status" id="status">● KNOWLEDGE ENGINE READY</div>
+
+  <section class="panel">
+    <h2>ค้นหาความรู้จากชุมชนมนุษย์</h2>
+    <p class="note">ค้นหาคำถามสาธารณะจากชุมชน Stack Exchange หลายสาขา ระบบจะแสดงชื่อผู้เขียน ลิงก์ต้นฉบับ และสัญญาอนุญาต โดยไม่คัดลอกเนื้อหาส่วนตัว</p>
+    <div class="row">
+      <input id="query" placeholder="เช่น critical thinking, learning, programming">
+      <button id="searchBtn">ค้นหา</button>
+    </div>
+    <div id="searchResults" aria-live="polite" class="note" style="margin-top:12px">พิมพ์คำค้นภาษาอังกฤษหรือภาษาไทยแล้วกดค้นหา</div>
+  </section>
+
+  <section class="panel">
+    <div class="row" style="align-items:center;justify-content:space-between">
+      <h2 style="margin:0">Daily Human Knowledge</h2>
+      <button id="refreshBtn">โหลดข้อมูล</button>
+    </div>
+    <p class="note">ดัชนีคำถามสาธารณะที่มีการเคลื่อนไหวล่าสุด อัปเดตอัตโนมัติวันละครั้งผ่าน GitHub Actions เมื่อเปิดใช้งาน Workflow แล้ว</p>
+    <div id="dailyMeta" class="meta">กำลังอ่านข้อมูลประจำวัน...</div>
+    <div id="dailyResults" aria-live="polite"></div>
+  </section>
+
+  <section class="panel">
+    <h3>ขอบเขตและความโปร่งใส</h3>
+    <p class="note">V0.3 เป็นระบบค้นหาและจัดทำดัชนีความรู้จากคำถามสาธารณะ ไม่ได้ฝึกหรือเปลี่ยนน้ำหนักโมเดล AI และไม่ได้เข้าถึงข้อความส่วนตัวของสมาชิก ข้อมูลที่แสดงยังต้องตรวจสอบกับแหล่งต้นฉบับก่อนนำไปใช้งาน</p>
+    <p class="note">แหล่งข้อมูล: <a href="https://stackexchange.com/" target="_blank" rel="noopener">Stack Exchange Network</a> · เนื้อหาของผู้ใช้มีสัญญาอนุญาตตามที่ระบุในแต่ละโพสต์ เช่น CC BY-SA โปรดอ่าน <a href="https://stackoverflow.com/legal/api-terms-of-use" target="_blank" rel="noopener">เงื่อนไข API</a> และ <a href="https://stackoverflow.com/help/licensing" target="_blank" rel="noopener">ข้อมูลใบอนุญาต</a></p>
+    <p><a href="./index.html">← กลับไปหน้า A.U.R.O.R.A. หลัก</a></p>
+  </section>
+</main>
+
+<script>
+const sites = [
+  {id:"stackoverflow",name:"Stack Overflow"},
+  {id:"philosophy",name:"Philosophy"},
+  {id:"writing",name:"Writing"},
+  {id:"english",name:"English Language & Usage"},
+  {id:"academia",name:"Academia"},
+  {id:"interpersonal",name:"Interpersonal Skills"}
+];
+const $ = id => document.getElementById(id);
+function safeDate(seconds){
+  if(!seconds) return "ไม่ระบุวันที่";
+  return new Date(seconds*1000).toLocaleDateString("th-TH");
+}
+function makeItem(item){
+  const box=document.createElement("article");
+  box.className="item";
+  const title=document.createElement("a");
+  title.href=item.link;
+  title.target="_blank";
+  title.rel="noopener";
+  title.textContent=item.title || "Untitled post";
+  box.appendChild(title);
+  const meta=document.createElement("div");
+  meta.className="meta";
+  const siteName=sites.find(s=>s.id===item.site)?.name || item.site || "Stack Exchange";
+  meta.textContent=`${siteName} · ผู้เขียน: ${item.author || "ไม่ระบุ"} · คะแนน: ${item.score ?? 0} · คำตอบ: ${item.answer_count ?? 0} · อัปเดต: ${safeDate(item.last_activity_date)} · License: ${item.content_license || "ดูที่โพสต์ต้นฉบับ"}`;
+  box.appendChild(meta);
+  const tags=document.createElement("div");
+  (item.tags||[]).slice(0,6).forEach(t=>{
+    const span=document.createElement("span");
+    span.className="tag";
+    span.textContent=t;
+    tags.appendChild(span);
+  });
+  box.appendChild(tags);
+  return box;
+}
+async function loadDaily(){
+  $("dailyResults").textContent="กำลังโหลด...";
+  try{
+    const response=await fetch("./data/daily-human-knowledge.json?ts="+Date.now(),{cache:"no-store"});
+    if(!response.ok) throw new Error("ยังไม่มีไฟล์ข้อมูลประจำวัน");
+    const data=await response.json();
+    $("dailyMeta").textContent=`สร้างข้อมูล: ${data.generated_at || "ไม่ระบุ"} · จำนวนรายการ: ${(data.items||[]).length} · แหล่งข้อมูล: Stack Exchange`;
+    $("dailyResults").replaceChildren();
+    (data.items||[]).forEach(item=>$("dailyResults").appendChild(makeItem(item)));
+    if(!data.items?.length) $("dailyResults").textContent="ยังไม่มีรายการในดัชนี";
+  }catch(error){
+    $("dailyMeta").textContent="ยังไม่มีข้อมูลประจำวัน";
+    $("dailyResults").textContent="เมื่อเพิ่ม Workflow และรันครั้งแรกแล้ว รายการจะปรากฏที่นี่";
+  }
+}
+async function searchKnowledge(){
+  const q=$("query").value.trim();
+  if(!q){$("searchResults").textContent="กรุณาพิมพ์คำค้นก่อน";return;}
+  $("searchBtn").disabled=true;
+  $("searchResults").textContent="กำลังค้นหาจากชุมชนสาธารณะ...";
+  const all=[];
+  try{
+    for(const site of sites){
+      const params=new URLSearchParams({
+        order:"desc",sort:"relevance",q,site:site.id,pagesize:"5"
+      });
+      const url="https://api.stackexchange.com/2.3/search/advanced?"+params.toString();
+      const response=await fetch(url);
+      if(!response.ok) continue;
+      const data=await response.json();
+      (data.items||[]).forEach(item=>all.push({...item,site:site.id,author:item.owner?.display_name||"ไม่ระบุ"}));
+      if(data.backoff) await new Promise(resolve=>setTimeout(resolve,data.backoff*1000));
+    }
+    all.sort((a,b)=>(b.score||0)-(a.score||0));
+    $("searchResults").replaceChildren();
+    if(!all.length){$("searchResults").textContent="ไม่พบผลลัพธ์ หรือ API ยังไม่พร้อม กรุณาลองคำค้นภาษาอังกฤษ";return;}
+    const heading=document.createElement("p");
+    heading.className="note";
+    heading.textContent=`พบ ${all.length} รายการ · เรียงตามคะแนนชุมชน`;
+    $("searchResults").appendChild(heading);
+    all.forEach(item=>$("searchResults").appendChild(makeItem(item)));
+  }catch(error){
+    $("searchResults").textContent="ค้นหาไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง";
+    $("searchResults").className="note error";
+  }finally{
+    $("searchBtn").disabled=false;
+  }
+}
+$("searchBtn").addEventListener("click",searchKnowledge);
+$("query").addEventListener("keydown",e=>{if(e.key==="Enter")searchKnowledge();});
+$("refreshBtn").addEventListener("click",loadDaily);
+loadDaily();
+</script>
+</body>
+</html>
