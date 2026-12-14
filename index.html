@@ -1,0 +1,190 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#07111f">
+<title>A.U.R.O.R.A.</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#07111f;color:#e6f4ff;
+ font-family:system-ui,sans-serif;
+}
+header{
+ padding:20px;text-align:center;
+ border-bottom:1px solid #173b55;
+}
+h1{letter-spacing:5px;color:#54d8ff;margin:5px}
+small{color:#7faec9}
+main{max-width:650px;margin:auto;padding:16px}
+.status{
+ padding:12px;border:1px solid #17617d;
+ border-radius:12px;color:#69e6c1;
+ text-align:center;margin-bottom:15px;
+}
+#chat{
+ height:48vh;min-height:280px;overflow:auto;
+ padding:12px;background:#0b1b2c;
+ border-radius:14px;border:1px solid #173b55;
+}
+.msg{
+ padding:11px 14px;margin:10px 0;
+ border-radius:12px;line-height:1.5;
+ white-space:pre-wrap;overflow-wrap:anywhere;
+}
+.ai{background:#12334a;margin-right:25px}
+.user{background:#164c67;margin-left:25px}
+.controls{display:flex;gap:8px;margin-top:12px}
+input{
+ flex:1;min-width:0;padding:14px;
+ border-radius:10px;border:1px solid #24516c;
+ background:#102438;color:white;font-size:16px;
+}
+button{
+ padding:12px;border:0;border-radius:10px;
+ background:#087fa9;color:white;font-weight:bold;
+}
+button:active{opacity:.7}
+.actions{display:flex;gap:8px;margin-top:12px}
+.actions button{flex:1}
+section{
+ margin-top:16px;padding:15px;
+ border:1px solid #173b55;border-radius:12px;
+}
+textarea{
+ width:100%;min-height:65px;margin-top:8px;
+ padding:10px;background:#102438;color:white;
+ border:1px solid #24516c;border-radius:10px;
+}
+</style>
+</head>
+<body>
+<header>
+ <small>PERSONAL INTELLIGENCE SYSTEM</small>
+ <h1>A.U.R.O.R.A.</h1>
+ <small>VERSION 0.1 · MOBILE CORE</small>
+</header>
+
+<main>
+ <div class="status">● SYSTEM ONLINE</div>
+
+ <div id="chat" aria-live="polite">
+  <div class="msg ai">
+   A.U.R.O.R.A. online.
+   สวัสดีครับ ผมพร้อมรับคำสั่ง
+   มีอะไรให้ผมช่วยวิเคราะห์ครับ?
+  </div>
+ </div>
+
+ <div class="controls">
+  <input id="input" placeholder="พิมพ์คำสั่ง..." />
+  <button onclick="send()">SEND</button>
+ </div>
+
+ <div class="actions">
+  <button onclick="listen()">🎙 พูด</button>
+  <button onclick="speakLast()">🔊 อ่านเสียง</button>
+ </div>
+
+ <section>
+  <b>MEMORY CENTER</b>
+  <textarea id="memory"
+   placeholder="บันทึกข้อมูลที่ต้องการให้ระบบจำ"></textarea>
+  <div class="actions">
+   <button onclick="saveMemory()">บันทึก</button>
+   <button onclick="showMemory()">เรียกดู</button>
+  </div>
+ </section>
+</main>
+
+<script>
+const chat=document.getElementById("chat");
+const input=document.getElementById("input");
+let lastReply="ระบบพร้อมทำงานครับ";
+
+function addMessage(text,type){
+ const div=document.createElement("div");
+ div.className="msg "+type;
+ div.textContent=text;
+ chat.appendChild(div);
+ chat.scrollTop=chat.scrollHeight;
+}
+
+function reply(text){
+ lastReply=text;
+ addMessage(text,"ai");
+}
+
+function send(){
+ const text=input.value.trim();
+ if(!text)return;
+ addMessage(text,"user");
+ input.value="";
+ const q=text.toLowerCase();
+
+ if(q.includes("สวัสดี")){
+  reply("สวัสดีครับ ผม A.U.R.O.R.A. ยินดีให้บริการ");
+ }else if(q.includes("สถานะ")){
+  reply("ระบบหลักออนไลน์\nMemory: Ready\nVoice: Available if supported");
+ }else if(q.includes("เวลา")){
+  reply("เวลาปัจจุบัน: "+new Date().toLocaleString("th-TH"));
+ }else if(q.includes("จำอะไร")){
+  reply(localStorage.getItem("aurora_memory")||"ยังไม่มีข้อมูลในความจำ");
+ }else if(q.includes("ช่วย")){
+  reply("ผมพร้อมช่วยวางแผน วิเคราะห์ และจัดการข้อมูลครับ");
+ }else{
+  reply("รับทราบครับ ขณะนี้ผมอยู่ในโหมด Prototype ยังไม่มีโมเดล AI เชื่อมต่อ กรุณาใช้คำสั่งพื้นฐานหรือบันทึกข้อมูลใน Memory Center");
+ }
+}
+
+function saveMemory(){
+ const value=document.getElementById("memory").value.trim();
+ if(!value)return;
+ localStorage.setItem("aurora_memory",value);
+ reply("บันทึกข้อมูลในอุปกรณ์เรียบร้อยแล้วครับ");
+}
+
+function showMemory(){
+ const data=localStorage.getItem("aurora_memory");
+ reply(data||"ยังไม่มีข้อมูลในความจำ");
+}
+
+function speakLast(){
+ if(!("speechSynthesis" in window)){
+  reply("เบราว์เซอร์นี้ไม่รองรับเสียงพูด");
+  return;
+ }
+ speechSynthesis.cancel();
+ const msg=new SpeechSynthesisUtterance(lastReply);
+ msg.lang="th-TH";
+ msg.rate=0.95;
+ speechSynthesis.speak(msg);
+}
+
+function listen(){
+ const SpeechRecognition=
+  window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SpeechRecognition){
+  reply("เบราว์เซอร์นี้ไม่รองรับการรับเสียง กรุณาพิมพ์ข้อความแทน");
+  return;
+ }
+ const recognition=new SpeechRecognition();
+ recognition.lang="th-TH";
+ recognition.onresult=(event)=>{
+  input.value=event.results[0][0].transcript;
+  send();
+ };
+ recognition.onerror=()=>{
+  reply("ไม่สามารถรับเสียงได้ กรุณาลองใหม่");
+ };
+ recognition.start();
+}
+
+input.addEventListener("keydown",e=>{
+ if(e.key==="Enter")send();
+});
+</script>
+</body>
+</html>
